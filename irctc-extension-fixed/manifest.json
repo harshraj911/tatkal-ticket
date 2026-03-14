@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "IRCTC Tatkal AutoFill",
+  "version": "10.0",
+  "description": "Auto-fills IRCTC Tatkal booking with free OCR-based CAPTCHA solving",
+  "permissions": [
+    "tabs",
+    "scripting",
+    "activeTab",
+    "storage",
+    "sessions"
+  ],
+  "host_permissions": [
+    "https://www.irctc.co.in/*",
+    "https://cdn.jsdelivr.net/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon.png",
+      "48": "icon.png",
+      "128": "icon.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.irctc.co.in/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icon.png",
+    "48": "icon.png",
+    "128": "icon.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}

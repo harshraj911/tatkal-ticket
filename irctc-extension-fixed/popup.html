@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>IRCTC Tatkal AutoFill</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { width:370px; background:#0d1117; color:#e6edf3; font-family:'Segoe UI',sans-serif; font-size:13px; }
+  .header { background:linear-gradient(135deg,#1e3a5f,#1e40af); padding:10px 14px; display:flex; align-items:center; gap:10px; border-bottom:2px solid #f97316; }
+  .badge { background:#f97316; color:white; font-weight:800; font-size:11px; padding:2px 7px; border-radius:4px; }
+  .header h1 { font-size:13px; font-weight:700; color:white; }
+  .header p { font-size:10px; color:#93c5fd; }
+  .tabs { display:flex; background:#161b22; border-bottom:1px solid #21262d; }
+  .tab { flex:1; padding:8px 4px; text-align:center; cursor:pointer; font-size:11px; font-weight:600; color:#8b949e; border-bottom:2px solid transparent; transition:all .15s; user-select:none; }
+  .tab:hover { color:#f97316; }
+  .tab.active { color:#f97316; border-bottom-color:#f97316; background:rgba(249,115,22,.07); }
+  .panel { display:none; padding:12px 14px; max-height:460px; overflow-y:auto; }
+  .panel.active { display:block; }
+  .field { margin-bottom:9px; }
+  .field label { display:block; font-size:10px; color:#8b949e; text-transform:uppercase; letter-spacing:.06em; margin-bottom:3px; font-weight:600; }
+  .field input, .field select { width:100%; background:#1c2128; border:1px solid #30363d; border-radius:6px; padding:6px 9px; color:#e6edf3; font-size:12px; outline:none; transition:border-color .15s; font-family:inherit; }
+  .field input:focus, .field select:focus { border-color:#f97316; }
+  .field input::placeholder { color:#484f58; font-size:11px; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .btn-primary { width:100%; padding:9px; margin-top:6px; background:linear-gradient(135deg,#f97316,#ea580c); border:none; border-radius:8px; color:white; font-size:13px; font-weight:700; cursor:pointer; transition:all .2s; box-shadow:0 3px 10px rgba(249,115,22,.3); }
+  .btn-primary:hover { transform:translateY(-1px); }
+  .btn-secondary { width:100%; padding:7px; margin-top:6px; background:#1c2128; border:1px solid #30363d; color:#e6edf3; border-radius:7px; cursor:pointer; font-size:12px; font-weight:600; transition:all .15s; }
+  .btn-secondary:hover { border-color:#f97316; color:#f97316; }
+  .msg { padding:7px 10px; border-radius:6px; margin-bottom:10px; font-size:11px; line-height:1.5; display:none; }
+  .msg.show { display:block; }
+  .msg.info    { background:rgba(249,115,22,.08); border:1px solid rgba(249,115,22,.25); color:#fdba74; }
+  .msg.success { background:rgba(34,197,94,.1);  border:1px solid rgba(34,197,94,.3);  color:#86efac; }
+  .msg.error   { background:rgba(248,81,73,.1);  border:1px solid rgba(248,81,73,.3);  color:#fca5a5; }
+  .step-card { background:#1c2128; border:1px solid #30363d; border-radius:8px; padding:10px 12px; margin-bottom:8px; }
+  .step-card h3 { font-size:12px; font-weight:700; margin-bottom:3px; }
+  .step-card p  { font-size:10px; color:#8b949e; margin-bottom:7px; line-height:1.4; }
+  .step-btn { width:100%; padding:7px 10px; text-align:left; background:#161b22; border:1px solid #30363d; border-radius:6px; color:#e6edf3; cursor:pointer; font-size:11px; font-weight:600; transition:all .15s; }
+  .step-btn:hover { border-color:#f97316; color:#f97316; }
+  .pax-card { background:#1c2128; border:1px solid #30363d; border-radius:7px; padding:9px 10px; margin-bottom:7px; }
+  .pax-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:7px; }
+  .pax-title { font-size:11px; font-weight:700; color:#f97316; }
+  .btn-del { background:rgba(248,81,73,.1); border:1px solid rgba(248,81,73,.3); color:#f85149; border-radius:4px; padding:2px 7px; cursor:pointer; font-size:10px; }
+  .pax-card input, .pax-card select { background:#161b22; border:1px solid #21262d; border-radius:5px; padding:5px 7px; color:#e6edf3; font-size:11px; outline:none; font-family:inherit; width:100%; }
+  .pax-card input:focus, .pax-card select:focus { border-color:#f97316; }
+  .pax-card input::placeholder { color:#484f58; }
+  .btn-add-pax { width:100%; padding:7px; margin-top:3px; background:rgba(249,115,22,.07); border:1px dashed rgba(249,115,22,.35); color:#f97316; border-radius:6px; cursor:pointer; font-size:11px; font-weight:600; }
+  .divider { border:none; border-top:1px solid #21262d; margin:10px 0; }
+  .sec-label { font-size:10px; font-weight:700; color:#8b949e; text-transform:uppercase; letter-spacing:.08em; margin-bottom:7px; }
+  .statusbar { padding:6px 14px; background:#161b22; border-top:1px solid #21262d; font-size:10px; color:#8b949e; display:flex; align-items:center; gap:6px; }
+  .dot { width:6px; height:6px; border-radius:50%; background:#8b949e; flex-shrink:0; }
+  .dot.green { background:#22c55e; animation:blink 1.5s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+  .warn-box { background:rgba(212,160,23,.08); border:1px solid rgba(212,160,23,.25); border-radius:6px; padding:7px 10px; font-size:10px; color:#fcd34d; line-height:1.5; margin-bottom:8px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="badge">IRCTC</div>
+  <div>
+    <h1>Tatkal AutoFill Extension</h1>
+    <p id="pageLabel">Detecting page...</p>
+  </div>
+</div>
+
+<!-- TABS — no onclick, handled in popup.js -->
+<div class="tabs">
+  <div class="tab active" id="t-autofill"   data-tab="autofill">⚡ AutoFill</div>
+  <div class="tab"        id="t-journey"    data-tab="journey">🚆 Journey</div>
+  <div class="tab"        id="t-passengers" data-tab="passengers">👥 Passengers</div>
+  <div class="tab"        id="t-settings"   data-tab="settings">⚙️ Settings</div>
+</div>
+
+<!-- AUTOFILL PANEL -->
+<div class="panel active" id="p-autofill">
+  <div class="msg info show" id="autoMsg">📍 Fill Journey &amp; Passenger tabs first, then use steps below.</div>
+  <div class="step-card">
+    <h3>🔐 Step 1 — Login</h3>
+    <p>Auto-fills your IRCTC username &amp; password on the login page.</p>
+    <button class="step-btn" id="btn-login">⚡ Auto-Fill Login</button>
+  </div>
+  <div class="step-card">
+    <h3>🔍 Step 2 — Search Trains</h3>
+    <p>Fills From, To, Date, Class &amp; TATKAL quota → clicks Search.</p>
+    <button class="step-btn" id="btn-search">⚡ Fill &amp; Search Trains</button>
+    <button class="step-btn" id="btn-fixquota" style="margin-top:5px;color:#fcd34d;border-color:rgba(252,211,77,.4)">🔄 Re-Apply Quota/Class (if results show GENERAL)</button>
+  </div>
+  <div class="step-card">
+    <h3>🎫 Step 3 — Select Train &amp; Book</h3>
+    <p>Finds your train in results and clicks Book Now.</p>
+    <button class="step-btn" id="btn-selectTrain">⚡ Select Train &amp; Book</button>
+  </div>
+  <div class="step-card">
+    <h3>👥 Step 4 — Fill Passengers</h3>
+    <p>Auto-fills all passenger names, ages, genders &amp; berth preferences.</p>
+    <button class="step-btn" id="btn-passengers">⚡ Fill Passengers</button>
+  </div>
+  <div class="step-card" style="border-color:#f97316">
+    <h3>🎫 Fix Quota → TATKAL</h3>
+    <p>If quota shows GENERAL after search, click this to force-switch it to TATKAL.</p>
+    <button class="step-btn" id="btn-fixquota" style="background:#f97316">⚡ Force TATKAL Quota</button>
+  </div>
+  <div class="step-card">
+    <h3>🤖 Step 5 — Solve CAPTCHA</h3>
+    <p>Uses AI to read & fill the CAPTCHA on Review Journey page.</p>
+    <button class="step-btn" id="btn-captcha">⚡ Solve CAPTCHA</button>
+  </div>
+  <div class="step-card">
+    <h3>💳 Step 6 — Payment</h3>
+    <p>Selects your payment method and fills UPI details.</p>
+    <button class="step-btn" id="btn-payment">⚡ Fill Payment</button>
+  </div>
+  <button class="btn-primary" id="btn-all">⚡ AUTO-RUN ALL STEPS</button>
+</div>
+
+<!-- JOURNEY PANEL -->
+<div class="panel" id="p-journey">
+  <div class="row2">
+    <div class="field">
+      <label>From (Station Code)</label>
+      <input id="from" type="text" placeholder="NDLS / LDH / PNBE" maxlength="5">
+    </div>
+    <div class="field">
+      <label>To (Station Code)</label>
+      <input id="to" type="text" placeholder="MMCT / MAS / HWH" maxlength="5">
+    </div>
+  </div>
+  <div class="row2">
+    <div class="field"><label>Journey Date</label><input id="jDate" type="date"></div>
+    <div class="field"><label>Train No. (optional)</label><input id="trainNo" type="text" placeholder="12301"></div>
+  </div>
+  <div class="row2">
+    <div class="field">
+      <label>Travel Class</label>
+      <select id="tClass">
+        <option value="SL">SL - Sleeper</option>
+        <option value="3A">3A - Third AC</option>
+        <option value="2A">2A - Second AC</option>
+        <option value="1A">1A - First AC</option>
+        <option value="3E">3E - AC Economy</option>
+        <option value="CC">CC - Chair Car</option>
+        <option value="2S">2S - Second Sitting</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Quota</label>
+      <select id="quota">
+        <option value="TATKAL">TATKAL</option>
+        <option value="PT">PREMIUM TATKAL</option>
+        <option value="GN">GENERAL</option>
+      </select>
+    </div>
+  </div>
+  <button class="btn-primary" id="btn-saveJourney">💾 Save Journey Details</button>
+  <div class="msg" id="journeyMsg" style="margin-top:8px"></div>
+</div>
+
+<!-- PASSENGERS PANEL -->
+<div class="panel" id="p-passengers">
+  <div id="paxList"></div>
+  <button class="btn-add-pax" id="btn-addPax">＋ Add Passenger (max 4)</button>
+  <hr class="divider">
+  <div class="sec-label">IRCTC Login Credentials</div>
+  <div class="field"><label>Username</label><input id="irctcUser" type="text" placeholder="your_irctc_id"></div>
+  <div class="field"><label>Password</label><input id="irctcPass" type="password" placeholder="••••••••"></div>
+  <button class="btn-primary" id="btn-savePax">💾 Save Passengers &amp; Login</button>
+  <div class="msg" id="paxMsg" style="margin-top:8px"></div>
+</div>
+
+<!-- SETTINGS PANEL -->
+<div class="panel" id="p-settings">
+  <div class="warn-box">⚠️ Tatkal opens at <strong>10:00 AM</strong> (non-AC) &amp; <strong>11:00 AM</strong> (AC). Log in before that!</div>
+  <div class="sec-label">Payment &amp; Automation</div>
+  <div class="row2">
+    <div class="field">
+      <label>Payment Method</label>
+      <select id="payMethod">
+        <option value="UPI">UPI / BHIM</option>
+        <option value="WALLET">iWallet</option>
+        <option value="NB">Net Banking</option>
+        <option value="CARD">Card</option>
+      </select>
+    </div>
+    <div class="field"><label>UPI ID</label><input id="upiId" type="text" placeholder="name@upi"></div>
+  </div>
+  <div class="field">
+    <label>Auto-click submit after filling?</label>
+    <select id="autoClick">
+      <option value="yes">Yes — Auto proceed each step</option>
+      <option value="no">No — Stop &amp; let me verify</option>
+    </select>
+  </div>
+  <div class="field">
+    <label>Delay between actions (ms)</label>
+    <input id="fillDelay" type="number" value="600" min="200" max="3000" step="100">
+  </div>
+  <button class="btn-primary" id="btn-saveSettings">💾 Save Settings</button>
+  <button class="btn-secondary" id="btn-clearAll">🗑 Clear All Data</button>
+  <div class="msg" id="settingsMsg" style="margin-top:8px"></div>
+</div>
+
+<div class="statusbar">
+  <div class="dot" id="statusDot"></div>
+  <span id="statusText" style="flex:1">Open irctc.co.in to begin</span>
+  <button id="btn-refresh" style="background:none;border:1px solid #30363d;color:#8b949e;border-radius:4px;padding:2px 7px;cursor:pointer;font-size:10px;" title="Refresh page detection">↺</button>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>
